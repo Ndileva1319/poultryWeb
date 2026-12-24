@@ -1,10 +1,148 @@
 {% extends 'store/main.html' %}
 {% load static %}
+{% block title %}Dolly &amp; Sabby Poultry — Farm-fresh poultry, delivered{% endblock %}
 {% block content %}
 
-<link rel="stylesheet" href="{% static 'css/mm.css' %}">
-<video src="{% static 'vids/vlc.mp4' %}"  autoplay loop muted style width="100%" height="40%"">
+<section class="hero">
+  <div class="container hero-grid">
+    <div>
+      <span class="eyebrow">Farm fresh &middot; Proudly South African</span>
+      <h1>Quality poultry, <em>straight from the farm</em> to your table.</h1>
+      <p class="lead">From fresh eggs and day-old chicks to broilers, laying hens and roosters — Dolly &amp; Sabby supplies healthy, well-raised stock to families and farmers across South Africa.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary btn-lg" href="{% url 'products' %}">Shop Products
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+        <a class="btn btn-outline btn-lg" href="{% url 'aboutus' %}">Our Story</a>
+      </div>
+      <div class="hero-stats">
+        <div><strong>{{ products|length|default:"9" }}+</strong><span>Products available</span></div>
+        <div><strong>2022</strong><span>Serving farmers since</span></div>
+        <div><strong>100%</strong><span>Farm-raised quality</span></div>
+      </div>
+    </div>
+    <div class="hero-media">
+      <img class="hero-img" src="{% static 'images/lay-hens.jpg' %}" alt="Healthy laying hens on the farm">
+      <img class="hero-img-small" src="{% static 'images/rooster.jpg' %}" alt="A proud farm rooster">
+      <div class="hero-badge"><span class="dot"></span> Fresh stock available</div>
+    </div>
+  </div>
+</section>
 
-</video>
+<section class="section" id="why-us">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Why choose us</span>
+        <h2>Raised with care, delivered with trust</h2>
+      </div>
+    </div>
+    <div class="features">
+      <div class="feature">
+        <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></div>
+        <h3>Healthy, quality stock</h3>
+        <p>Birds and eggs sourced from well-managed farms and checked for quality before they reach you.</p>
+      </div>
+      <div class="feature">
+        <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+        <h3>Fair farm prices</h3>
+        <p>Honest pricing that supports local farmers and gives you great value on every order.</p>
+      </div>
+      <div class="feature">
+        <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg></div>
+        <h3>Supporting young farmers</h3>
+        <p>We work alongside emerging and rural farmers, helping them grow sustainable poultry businesses.</p>
+      </div>
+      <div class="feature">
+        <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1" y="6" width="14" height="11" rx="1"/><path d="M15 9h4l3 3v5h-7z"/><circle cx="5.5" cy="18.5" r="1.8"/><circle cx="18.5" cy="18.5" r="1.8"/></svg></div>
+        <h3>Reliable delivery</h3>
+        <p>Careful handling and dependable delivery so your order arrives fresh and in good condition.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" style="padding-top:0">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Shop by category</span>
+        <h2>Everything for your flock and your kitchen</h2>
+      </div>
+      <a class="btn btn-ghost" href="{% url 'products' %}">View all products</a>
+    </div>
+    <div class="categories">
+      <a class="category" href="{% url 'products' %}">
+        <img src="{% static 'images/01.jpg' %}" alt="Fresh eggs">
+        <div class="category-label"><strong>Fresh Eggs</strong><span>Farm eggs, packed with care</span></div>
+      </a>
+      <a class="category" href="{% url 'products' %}">
+        <img src="{% static 'images/02.jpg' %}" alt="Day-old chicks">
+        <div class="category-label"><strong>Chicks</strong><span>Healthy day-old chicks</span></div>
+      </a>
+      <a class="category" href="{% url 'products' %}">
+        <img src="{% static 'images/06.jpg' %}" alt="Whole chickens">
+        <div class="category-label"><strong>Broilers &amp; Meat</strong><span>Broilers, thighs and whole chickens</span></div>
+      </a>
+    </div>
+  </div>
+</section>
+
+{% if products %}
+<section class="section" style="padding-top:0">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Featured</span>
+        <h2>Popular right now</h2>
+      </div>
+      <a class="btn btn-ghost" href="{% url 'products' %}">See all</a>
+    </div>
+    <div class="product-grid" style="padding-bottom:0">
+      {% for product in products %}
+      <article class="product-card{% if product.stock <= 0 %} is-out{% endif %}">
+        <div class="product-media">
+          {% if product.stock <= 0 %}<span class="stock-badge">Out of Stock</span>{% endif %}
+          {% if product.imageURL %}<img src="{{ product.imageURL }}" alt="{{ product.name }}" loading="lazy">{% else %}<div class="placeholder">No image</div>{% endif %}
+        </div>
+        <div class="product-body">
+          <h3 class="product-title">{{ product.name }}</h3>
+          <div class="product-meta">
+            <span class="product-price">R{{ product.price|floatformat:2 }}</span>
+            {% if product.stock <= 0 %}
+            <button type="button" class="btn add-btn btn-out" disabled aria-disabled="true">Out of Stock</button>
+            {% else %}
+            <button type="button" data-product="{{ product.id }}" data-action="add" class="btn btn-primary add-btn update-cart">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2.5 3h2.2l2.4 12.2a1.8 1.8 0 0 0 1.8 1.4h8.6a1.8 1.8 0 0 0 1.8-1.4L21 7H6"/></svg>
+              Add to Cart
+            </button>
+            {% endif %}
+          </div>
+          {% if product.stock <= 0 %}
+          <p class="stock-note out">Currently unavailable</p>
+          {% elif product.stock <= 5 %}
+          <p class="stock-note low">Only {{ product.stock }} left</p>
+          {% else %}
+          <p class="stock-note in">In stock</p>
+          {% endif %}
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="section">
+  <div class="container">
+    <div class="cta-band">
+      <div>
+        <h2>Ready to order?</h2>
+        <p>Browse our full range of eggs, chicks, hens and more.</p>
+      </div>
+      <a class="btn btn-accent btn-lg" href="{% url 'products' %}">Shop Now</a>
+    </div>
+  </div>
+</section>
 
 {% endblock content %}

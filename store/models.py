@@ -17,9 +17,14 @@ class Product(models.Model):
 	price = models.FloatField()
 	digital = models.BooleanField(default=False,null=True, blank=True)
 	image = models.ImageField(null=True, blank=True)
+	stock = models.PositiveIntegerField(default=10)
 
 	def __str__(self):
 		return self.name
+
+	@property
+	def in_stock(self):
+		return self.stock > 0
 
 	@property
 	def imageURL(self):
@@ -30,13 +35,21 @@ class Product(models.Model):
 		return url
 
 class Order(models.Model):
+	STATUS_CHOICES = (
+		('pending', 'Pending'),
+		('processing', 'Processing'),
+		('shipped', 'Shipped'),
+		('delivered', 'Delivered'),
+		('cancelled', 'Cancelled'),
+	)
 	customer = models.ForeignKey(Customer, on_delete=models.SET_NULL, null=True, blank=True)
 	date_ordered = models.DateTimeField(auto_now_add=True)
 	complete = models.BooleanField(default=False)
 	transaction_id = models.CharField(max_length=100, null=True)
+	status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
 
 	def __str__(self):
-		return self.id
+		return str(self.transaction_id or self.id)
 
 	@property
 	def get_cart_total(self):

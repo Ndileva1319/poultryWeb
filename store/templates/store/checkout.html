@@ -1,70 +1,180 @@
 {% extends 'store/main.html' %}
 {% load static %}
+{% block title %}Checkout — Dolly &amp; Sabby Poultry{% endblock %}
 {% block content %}
-  <link rel="stylesheet" type="text/css" href="{% static 'css/mm.css' %}">
-     <div class="row">
-		<div class="col-lg-6">
-			<div class="box-element" id="form-wrapper">
-				<form id="form">
-					<div id="user-info">
-						<div class="form-field">
-							<input required class="form-control" type="text" name="name" placeholder="Name..">
-						</div>
-						<div class="form-field">
-							<input required class="form-control" type="email" name="email" placeholder="Email..">
-						</div>
-					</div>
 
-					<div id="shipping-info">
-						<hr>
-						<p>Shipping Information:</p>
-						<hr>
-						<div class="form-field">
-							<input class="form-control" type="text" name="address" placeholder="Address..">
-						</div>
-						<div class="form-field">
-							<input class="form-control" type="text" name="city" placeholder="City..">
-						</div>
-						<div class="form-field">
-							<input class="form-control" type="text" name="state" placeholder="State..">
-						</div>
-						<div class="form-field">
-							<input class="form-control" type="text" name="zipcode" placeholder="Zip code..">
-						</div>
-						<div class="form-field">
-							<input class="form-control" type="text" name="country" placeholder="Zip code..">
-						</div>
-					</div>
+<section class="page-header">
+  <div class="container">
+    <span class="eyebrow">Checkout</span>
+    <h1>Complete your order</h1>
+    <p>Enter your details and delivery address to place your order.</p>
+  </div>
+</section>
 
-					<hr>
-					<input id="form-button" class="btn btn-success btn-block" type="submit" value="Continue">
-				</form>
-			</div>
+<div class="container">
+  <div class="checkout-layout">
+    <div class="card form-card box-element" id="form-wrapper">
+      <form id="form" novalidate>
+        <h2>Customer Information</h2>
+        <div id="user-info" class="form-grid">
+          <div class="form-group form-field">
+            <label for="co-name">Full name</label>
+            <input required class="form-control" id="co-name" type="text" name="name" placeholder="Your name" autocomplete="name">
+          </div>
+          <div class="form-group form-field">
+            <label for="co-email">Email address</label>
+            <input required class="form-control" id="co-email" type="email" name="email" placeholder="you@example.com" autocomplete="email">
+          </div>
+        </div>
 
-			<br>
-			<div class="box-element hidden" id="payment-info">
-				<small>Paypal Options</small>
-			</div>
+        <div id="shipping-info">
+          <p class="form-section-title">Shipping Information</p>
+          <div class="form-grid">
+            <div class="form-group form-field full">
+              <label for="co-address">Street address</label>
+              <input class="form-control" id="co-address" type="text" name="address" placeholder="Street address" autocomplete="street-address">
+            </div>
+            <div class="form-group form-field">
+              <label for="co-city">City</label>
+              <input class="form-control" id="co-city" type="text" name="city" placeholder="City" autocomplete="address-level2">
+            </div>
+            <div class="form-group form-field">
+              <label for="co-state">Province</label>
+              <input class="form-control" id="co-state" type="text" name="state" placeholder="Province" autocomplete="address-level1">
+            </div>
+            <div class="form-group form-field">
+              <label for="co-zip">Postal code</label>
+              <input class="form-control" id="co-zip" type="text" name="zipcode" placeholder="Postal code" autocomplete="postal-code">
+            </div>
+            <div class="form-group form-field">
+              <label for="co-country">Country</label>
+              <input class="form-control" id="co-country" type="text" name="country" placeholder="Country" value="South Africa" autocomplete="country-name">
+            </div>
+          </div>
+        </div>
 
-		</div>
+        <input type="hidden" name="total" id="co-total" value="{{ order.get_cart_total }}">
+        <input id="form-button" class="btn btn-accent btn-block btn-lg" type="submit" value="Place Order">
+        <div class="form-message" id="form-message" role="alert"></div>
+      </form>
+    </div>
 
-		<div class="col-lg-6">
-			<div class="box-element">
-				<a  class="btn btn-outline-dark" href="{% url 'cart' %}">&#x2190; Back to Cart</a>
-				<hr>
-				<h3>Order Summary</h3>
-				<hr>
-        {% for item in items %}
-				<div class="cart-row">
-          <div style="flex:2"><img class="row-image" src="{{item.product.imageURL}}"></div>
-          <div style="flex:2"><p>{{item.product.name}}</p></div>
-          <div style="flex:1"><p>R{{item.product.price|floatformat:2}}</p></div>
-          <div style="flex:1"><p>x{{item.quantity}}</p></div>
-				</div>
-        {% endfor %}
-				<h5>Items: {{order.get_cart_items}}</h5>
-				<h5>Total: R{{order.get_cart_total|floatformat:2}}</h5>
-			</div>
-		</div>
-	</div>
+    <div class="box-element hidden" id="payment-info">
+      <div class="card form-card" style="text-align:center">
+        <div class="empty-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+        </div>
+        <h2>Thank you for your order!</h2>
+        <p class="lead">Your order has been received. We'll be in touch shortly to confirm delivery.</p>
+        <div class="order-confirm-meta">
+          <p><strong>Order number:</strong> <span id="confirm-txn">—</span></p>
+          <p id="confirm-email-note"></p>
+        </div>
+        <div class="confirm-actions">
+          <a class="btn btn-accent" href="{% url 'orders' %}">Track Order</a>
+          <a class="btn btn-primary" href="{% url 'products' %}">Continue Shopping</a>
+        </div>
+      </div>
+    </div>
+
+    <aside class="card summary-card box-element" id="checkout-summary">
+      <div class="summary-top">
+        <h2>Order Summary</h2>
+        <a class="btn btn-ghost" href="{% url 'cart' %}">&#8592; Back to Cart</a>
+      </div>
+      {% for item in items %}
+      <div class="mini-item cart-row">
+        {% if item.product.imageURL %}
+        <img class="row-image" src="{{ item.product.imageURL }}" alt="{{ item.product.name }}">
+        {% else %}
+        <div></div>
+        {% endif %}
+        <div>
+          <p class="mini-name">{{ item.product.name }}</p>
+          <p class="mini-qty">R{{ item.product.price|floatformat:2 }} &times; {{ item.quantity }}</p>
+        </div>
+        <strong>R{{ item.get_total|floatformat:2 }}</strong>
+      </div>
+      {% empty %}
+      <p class="lead" style="font-size:.95rem">Your cart is empty. <a href="{% url 'products' %}">Continue Shopping</a></p>
+      {% endfor %}
+      <div class="summary-row"><span>Items</span><span>{{ order.get_cart_items }}</span></div>
+      <div class="summary-row total"><span>Total</span><span>R{{ order.get_cart_total|floatformat:2 }}</span></div>
+    </aside>
+  </div>
+</div>
+
 {% endblock content %}
+
+{% block extra_js %}
+<script>
+(function () {
+  var form = document.getElementById('form');
+  if (!form) return;
+  var msg = document.getElementById('form-message');
+  var btn = document.getElementById('form-button');
+
+  function show(text, kind) {
+    msg.textContent = text;
+    msg.className = 'form-message ' + kind;
+  }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!form.checkValidity()) { form.reportValidity(); return; }
+
+    var val = function (name) {
+      var el = form.elements[name];
+      return el ? el.value.trim() : '';
+    };
+    var payload = {
+      form: { total: parseFloat(val('total')) || 0 },
+      userForm: { name: val('name'), email: val('email') },
+      shipping: {
+        address: val('address'),
+        city: val('city'),
+        state: val('state'),
+        zipcode: val('zipcode'),
+        country: val('country')
+      }
+    };
+
+    btn.disabled = true;
+    fetch('/api/process-order/', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getToken('csrftoken') || '' },
+      body: JSON.stringify(payload)
+    })
+      .then(function (res) { return res.json().then(function (data) { return { ok: res.ok, data: data }; }); })
+      .then(function (r) {
+        btn.disabled = false;
+        if (!r.ok) {
+          show(r.data.detail || 'Sorry, we could not place your order. Please check your details.', 'error');
+          return;
+        }
+        document.getElementById('form-wrapper').classList.add('hidden');
+        document.getElementById('payment-info').classList.remove('hidden');
+        var txn = document.getElementById('confirm-txn');
+        if (txn) txn.textContent = r.data.transaction_id ? '#' + r.data.transaction_id : '—';
+        var note = document.getElementById('confirm-email-note');
+        if (note) {
+          if (r.data.emailSent) {
+            note.textContent = 'A confirmation email has been sent' + (r.data.email ? ' to ' + r.data.email : '') + '.';
+          } else if (r.data.email) {
+            note.textContent = 'We could not send the confirmation email, but your order was placed. Use Track Order to follow it.';
+          } else {
+            note.textContent = 'No email address was provided, so no confirmation email was sent. Use Track Order to follow it.';
+          }
+        }
+        var badge = document.getElementById('cart-total');
+        if (badge) badge.textContent = '0';
+      })
+      .catch(function () {
+        btn.disabled = false;
+        show('Something went wrong. Please try again.', 'error');
+      });
+  });
+})();
+</script>
+{% endblock %}

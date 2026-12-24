@@ -2,14 +2,17 @@
 {% load static %}
 <html lang="en" dir="ltr">
   <head>
-    <link rel="stylesheet" type="text/css" href="{% static 'css/mm.css' %}">
-
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.1.3/dist/css/bootstrap.min.css" integrity="sha384-MCw98/SFnGE8fJT3GXwEOngsV7Zt27NXFoaoApmYm81iuXoPkFOJwJ8ERdknLPMO" crossorigin="anonymous">
-
-    <title>Dolly & Sabby</title>
-
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1" />
     <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <meta name="description" content="Dolly &amp; Sabby Poultry — farm-fresh eggs, chicks, hens and poultry from South African farmers.">
+    <title>{% block title %}Dolly &amp; Sabby Poultry{% endblock %}</title>
+    <link rel="icon" href="{% static 'images/logo.jpg' %}">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" type="text/css" href="{% static 'css/site.css' %}?v=3">
 
     <script type="text/javascript">
     var user = '{{request.user}}'
@@ -20,7 +23,6 @@
           var cookies = document.cookie.split(';');
           for (var i = 0; i < cookies.length; i++) {
               var cookie = cookies[i].trim();
-              // Does this cookie string begin with the name we want?
               if (cookie.substring(0, name.length + 1) === (name + '=')) {
                   cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
                   break;
@@ -29,83 +31,109 @@
       }
       return cookieValue;
   }
-  //
-
-  // 
   var csrftoken = getToken('csrftoken')
     </script>
-
+    {% block extra_head %}{% endblock %}
   </head>
-  <body >
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark navbar-fixed-top">
-            <a  class="navbar-brand" href="{% url 'store' %}">Dolly & Sabby</a>
-            <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
-              <span class="navbar-toggler-icon"></span>
-            </button>
+  <body>
+    {% with page=request.resolver_match.url_name %}
+    <header class="site-header">
+      <div class="container">
+        <nav class="navbar" aria-label="Main navigation">
+          <a class="brand" href="{% url 'store' %}">
+            <img class="brand-logo" src="{% static 'images/logo.jpg' %}" alt="Dolly &amp; Sabby logo">
+            <span class="brand-text">
+              <span class="brand-name">Dolly &amp; Sabby</span>
+              <span class="brand-tag">Poultry Farm</span>
+            </span>
+          </a>
 
-            <div class="collapse navbar-collapse" id="navbarSupportedContent">
-              <ul class="navbar-nav mr-auto ">
-                <li id = "link-item" class="nav-item active">
-                  <a class="nav-link" href="{% url 'store' %}" >Home <span class="sr-only">(current)</span></a>
-                </li>
-                <li id = "link-item" class="nav-item active">
-                  <a class="nav-link" href="{% url 'products' %}">Shop <span class="sr-only">(current)</span></a>
-                </li>
-                <li id = "link-item" class="nav-item active">
-                  <a class="nav-link" href="#cont">Service <span class="sr-only">()"</span></a>
-                </li>
+          <button class="nav-toggle" type="button" aria-controls="navMenu" aria-expanded="false" aria-label="Toggle navigation">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </button>
 
-                <li id = "link-item" class="nav-item active">
-                  <a class="nav-link" href="{% url 'aboutus' %}"> About US! <span class="sr-only">(current)</span></a>
-                </li>
-
-                <li id = "link-item" class="nav-item active">
-                  <a class="nav-link" href="#cont">Contact Us<span class="sr-only">(current)</span></a>
-
-                </li>
-              </ul>
-
-          <div class="form-inline my-2 my-lg-0">
-           	<!-- <a href="" class="btn btn-warning">Login</a> -->
-
-            <a href="{% url 'cart' %}">
-              <img id="cart-icon" src="{%static 'images/cart.png' %}">
+          <div class="nav-menu" id="navMenu">
+            <ul class="nav-links">
+              <li><a class="nav-link{% if page == 'store' %} active{% endif %}" href="{% url 'store' %}"{% if page == 'store' %} aria-current="page"{% endif %}>Home</a></li>
+              <li><a class="nav-link{% if page == 'products' %} active{% endif %}" href="{% url 'products' %}"{% if page == 'products' %} aria-current="page"{% endif %}>Products</a></li>
+              <li><a class="nav-link{% if page == 'aboutus' %} active{% endif %}" href="{% url 'aboutus' %}"{% if page == 'aboutus' %} aria-current="page"{% endif %}>About Us</a></li>
+              <li><a class="nav-link{% if page == 'orders' %} active{% endif %}" href="{% url 'orders' %}"{% if page == 'orders' %} aria-current="page"{% endif %}>Orders</a></li>
+            </ul>
+            <a class="cart-btn{% if page == 'cart' or page == 'checkout' %} active{% endif %}" href="{% url 'cart' %}" aria-label="View cart">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2.5 3h2.2l2.4 12.2a1.8 1.8 0 0 0 1.8 1.4h8.6a1.8 1.8 0 0 0 1.8-1.4L21 7H6"/></svg>
+              <span>Cart</span>
+              <span class="cart-badge" id="cart-total">{{ cartItems|default:0 }}</span>
             </a>
-            <p id="cart-total">{{cartItems}}</p>
-
           </div>
-
         </nav>
-<div class = "">
-  {% block content %}
-  {% endblock content %}
-</div>
+      </div>
+    </header>
+    {% endwith %}
 
+    <main class="site-main">
+      {% block content %}{% endblock content %}
+    </main>
 
-<footer class ="" style = "margin-top: 0px; background-color: #94c4d1" id="cont">
-<!-- #47c1c9 -->
-  <div class ="foot">
-  <h2 center>Services</h2>
-  <strong  style = "color: #1c5e2e ;"><p >We help so many young farmers in achieving their goals in Remote Rural areas and those in other locations. We work in collaboration with other farmers
-     to satisfy all our clients in getting the best stocks for them.</p><strong>
-    <div class="row">
-
-          <div class="col-sn-6 col-lg-4">
-              <img src="{% static 'images/call.png' %}" alt="" width="11%">  <h6>  +277 1313 9866 </h6>
+    <footer class="site-footer" id="cont">
+      <div class="container footer-grid">
+        <div>
+          <div class="footer-brand">
+            <img src="{% static 'images/logo.jpg' %}" alt="">
+            <span>Dolly &amp; Sabby</span>
           </div>
-          <div class="col-sn-6 col-lg-4">
-              <img src="{% static 'images/email.png' %}" alt=""  width="11%">  <h6>Dolly@info.co.za</h6>
-          </div>
-          <div class="col-sn-6 col-lg-4">
-              <img src="{% static 'images/Address.png' %}" alt=""  width="11%">  <h6>346 weir street , pretoria Gardens</h6>
-          </div>
-    </div>
-  </div>
-</footer>
-    <script src="https://code.jquery.com/jquery-3.3.1.slim.min.js" integrity="sha384-q8i/X+965DzO0rT7abK41JStQIAqVgRVzpbzo5smXKp4YfRvH+8abtTE1Pi6jizo" crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/popper.js@1.14.3/dist/umd/popper.min.js" integrity="sha384-ZMP7rVo3mIykV+2+9J3UJ46jBk0WLaUAdn689aCwoqbBJiSnjAK/l8WvCWPIPm49" crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.1.3/dist/js/bootstrap.min.js" integrity="sha384-ChfqqxuZUCnJSK3+MXmPNIyE6ZbWh2IMqE241rYiqJxyMiZ6OW/JmZQ5stwEULTy" crossorigin="anonymous"></script>
+          <p>We help young farmers in remote rural areas and beyond achieve their goals. We work with other farmers to make sure every client gets the best stock.</p>
+        </div>
+        <div>
+          <h4>Explore</h4>
+          <ul class="footer-links">
+            <li><a href="{% url 'store' %}">Home</a></li>
+            <li><a href="{% url 'products' %}">Products</a></li>
+            <li><a href="{% url 'aboutus' %}">About Us</a></li>
+            <li><a href="{% url 'cart' %}">Your Cart</a></li>
+            <li><a href="{% url 'orders' %}">Track Orders</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Contact</h4>
+          <ul class="footer-contact">
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>
+              <a href="tel:+27713139866">+27 71 313 9866</a>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+              <a href="mailto:Dolly@info.co.za">Dolly@info.co.za</a>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              <span>346 Weir Street, Pretoria Gardens</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <div class="container">
+          <span>&copy; {% now "Y" %} Dolly &amp; Sabby Poultry. All rights reserved.</span>
+          <span>Proudly South African &middot; Farm fresh, every day</span>
+        </div>
+      </div>
+    </footer>
 
-    <link rel="text/javaScript" href="{% static 'js/myJavaSc.js' %}">
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script src="{% static 'js/cart.js' %}?v=3"></script>
+    <script>
+      (function(){
+        var toggle = document.querySelector('.nav-toggle');
+        var menu = document.getElementById('navMenu');
+        if (toggle && menu) {
+          toggle.addEventListener('click', function(){
+            var open = menu.classList.toggle('open');
+            toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+          });
+        }
+      })();
+    </script>
+    {% block extra_js %}{% endblock %}
   </body>
 </html>

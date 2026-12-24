@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'store.apps.StoreConfig',
+    'rest_framework',
     # 'store',
 ]
 
@@ -125,9 +126,44 @@ STATICFILES_DIRS = [
     os.path.join(BASE_DIR, 'static')
 ]
 
+MEDIA_URL = '/images/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'static/images')
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/3.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+
+# ---------------------------------------------------------------------------
+# Email (order confirmations)
+# ---------------------------------------------------------------------------
+# Sender shown on order confirmation emails.
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'sandileva@protonmail.com')
+
+# SMTP is used when EMAIL_HOST_PASSWORD (or EMAIL_BACKEND) is set in the
+# environment; otherwise emails are printed to the runserver console so local
+# development never fails.
+#   Proton Mail SMTP submission: EMAIL_HOST=smtp.protonmail.ch EMAIL_PORT=587
+#       EMAIL_USE_TLS=True, EMAIL_HOST_PASSWORD=<SMTP token>
+#   Proton Mail Bridge:          EMAIL_HOST=127.0.0.1 EMAIL_PORT=1025
+#       EMAIL_USE_TLS=True, EMAIL_HOST_PASSWORD=<Bridge password>
+def _env_bool(name, default):
+    return os.environ.get(name, str(default)).strip().lower() in ('1', 'true', 'yes', 'on')
+
+EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', 'sandileva@protonmail.com')
+EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
+EMAIL_HOST = os.environ.get('EMAIL_HOST', 'smtp.protonmail.ch')
+EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
+EMAIL_USE_TLS = _env_bool('EMAIL_USE_TLS', True)
+EMAIL_USE_SSL = _env_bool('EMAIL_USE_SSL', False)
+EMAIL_TIMEOUT = int(os.environ.get('EMAIL_TIMEOUT', '15'))
+
+if os.environ.get('EMAIL_BACKEND'):
+    EMAIL_BACKEND = os.environ['EMAIL_BACKEND']
+elif EMAIL_HOST_PASSWORD:
+    EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+else:
+    EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+
+SERVER_EMAIL = DEFAULT_FROM_EMAIL
