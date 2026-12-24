@@ -1,0 +1,190 @@
+# catalog-service: Deployment + Service
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalog-service
+  labels:
+    app.kubernetes.io/name: catalog-service
+    app.kubernetes.io/component: backend
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: catalog-service
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: catalog-service
+        app.kubernetes.io/component: backend
+    spec:
+      serviceAccountName: catalog-service
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: { app.kubernetes.io/name: catalog-service }
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: { app.kubernetes.io/name: catalog-service }
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels: { app.kubernetes.io/name: catalog-service }
+      initContainers:
+        - name: migrate
+          image: poultry-sand/catalog-service:latest
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c", "python manage.py migrate --noinput && python manage.py seed_products"]
+          env:
+            - name: DJANGO_ALLOWED_HOSTS
+              valueFrom:
+                configMapKeyRef: { name: poultry-sand-config, key: DJANGO_ALLOWED_HOSTS }
+            - name: LOG_LEVEL
+              valueFrom:
+                configMapKeyRef: { name: poultry-sand-config, key: LOG_LEVEL }
+            - name: COOKIE_SECURE
+              valueFrom:
+                configMapKeyRef: { name: poultry-sand-config, key: COOKIE_SECURE }
+            - name: TIME_ZONE
+              valueFrom:
+                configMapKeyRef: { name: poultry-sand-config, key: TIME_ZONE }
+            - name: PRODUCT_IMAGE_BASE_URL
+              valueFrom:
+                configMapKeyRef: { name: poultry-sand-config, key: PRODUCT_IMAGE_BASE_URL }
+            - name: DJANGO_SECRET_KEY
+              valueFrom:
+                secretKeyRef: { name: poultry-sand-secrets, key: DJANGO_SECRET_KEY }
+            - name: INTERNAL_API_TOKEN
+              valueFrom:
+                secretKeyRef: { name: poultry-sand-secrets, key: INTERNAL_API_TOKEN }
+            - name: ADMIN_API_TOKEN
+              valueFrom:
+                secretKeyRef: { name: poultry-sand-secrets, key: ADMIN_API_TOKEN, optional: true }
+            - name: CATALOG_DB_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: poultry-sand-secrets, key: CATALOG_DB_PASSWORD }
+            - name: DATABASE_URL
+              value: postgresql://catalog:$(CATALOG_DB_PASSWORD)@catalog-db:5432/catalog
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            privileged: false
+            capabilities: { drop: ["ALL"] }
+            seccompProfile: { type: RuntimeDefault }
+          resources:
+            requests: { cpu: 100m, memory: 160Mi }
+            limits: { cpu: 500m, memory: 320Mi }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      containers:
+        - name: catalog-service
+          image: poultry-sand/catalog-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - { name: http, containerPort: 8001, protocol: TCP }
+          env:
+            - name: SERVICE_NAME
+              value: catalog-service
+            - name: PORT
+              value: "8001"
+            - name: DJANGO_ALLOWED_HOSTS
+              valueFrom:
+                configMapKeyRef: { name: poultry-sand-config, key: DJANGO_ALLOWED_HOSTS }
+            - name: LOG_LEVEL
+              valueFrom:
+                configMapKeyRef: { name: poultry-sand-config, key: LOG_LEVEL }
+            - name: COOKIE_SECURE
+              valueFrom:
+                configMapKeyRef: { name: poultry-sand-config, key: COOKIE_SECURE }
+            - name: TIME_ZONE
+              valueFrom:
+                configMapKeyRef: { name: poultry-sand-config, key: TIME_ZONE }
+            - name: PRODUCT_IMAGE_BASE_URL
+              valueFrom:
+                configMapKeyRef: { name: poultry-sand-config, key: PRODUCT_IMAGE_BASE_URL }
+            - name: DJANGO_SECRET_KEY
+              valueFrom:
+                secretKeyRef: { name: poultry-sand-secrets, key: DJANGO_SECRET_KEY }
+            - name: INTERNAL_API_TOKEN
+              valueFrom:
+                secretKeyRef: { name: poultry-sand-secrets, key: INTERNAL_API_TOKEN }
+            - name: ADMIN_API_TOKEN
+              valueFrom:
+                secretKeyRef: { name: poultry-sand-secrets, key: ADMIN_API_TOKEN, optional: true }
+            - name: CATALOG_DB_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: poultry-sand-secrets, key: CATALOG_DB_PASSWORD }
+            - name: DATABASE_URL
+              value: postgresql://catalog:$(CATALOG_DB_PASSWORD)@catalog-db:5432/catalog
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            privileged: false
+            capabilities: { drop: ["ALL"] }
+            seccompProfile: { type: RuntimeDefault }
+          resources:
+            requests: { cpu: 100m, memory: 160Mi }
+            limits: { cpu: 500m, memory: 320Mi }
+          startupProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 20
+            timeoutSeconds: 3
+            failureThreshold: 3
+          lifecycle:
+            preStop:
+              # give the Service/Ingress endpoints time to drop this pod before SIGTERM
+              exec: { command: ["sleep", "5"] }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: tmp
+          emptyDir: { sizeLimit: 64Mi, medium: Memory }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: catalog-service
+  labels:
+    app.kubernetes.io/name: catalog-service
+    app.kubernetes.io/component: backend
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: catalog-service
+  ports:
+    - { name: http, port: 8001, targetPort: http, protocol: TCP }

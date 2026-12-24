@@ -1,0 +1,36 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: poultry-sand
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: poultry-sand
+      app.kubernetes.io/managed-by: kustomize
+    includeSelectors: false
+    includeTemplates: true
+
+# secrets.example.yaml is intentionally NOT listed: create poultry-sand-secrets out of band.
+resources:
+  - namespace.yaml
+  - resource-quota.yaml
+  - configmap.yaml
+  - serviceaccounts.yaml
+  - catalog-db.yaml
+  - order-db.yaml
+  - cart-redis.yaml
+  - catalog-service.yaml
+  - cart-service.yaml
+  - order-service.yaml
+  - notification-service.yaml
+  - web-frontend.yaml
+  - hpa.yaml
+  - pdb.yaml
+  - network-policies.yaml
+  - ingress.yaml
+
+images:
+  - { name: poultry-sand/web-frontend, newTag: latest }
+  - { name: poultry-sand/catalog-service, newTag: latest }
+  - { name: poultry-sand/cart-service, newTag: latest }
+  - { name: poultry-sand/order-service, newTag: latest }
+  - { name: poultry-sand/notification-service, newTag: latest }

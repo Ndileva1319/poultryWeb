@@ -4,3 +4,11 @@ __pycache__/
 *.py[cod]
 .env
 *.log
+
+# microservices
+.local-run/
+services/*/db.sqlite3
+services/web-frontend/staticfiles/
+k8s/**/secrets.yaml
+.env.*
+!.env.example

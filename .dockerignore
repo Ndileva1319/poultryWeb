@@ -1,0 +1,10 @@
+# Each service is built from its own directory (services/<name>); this guards
+# against accidentally building from the repository root.
+.git
+.venv
+.local-run
+**/__pycache__
+**/*.pyc
+*.sqlite3
+.env
+k8s/**/secrets.yaml

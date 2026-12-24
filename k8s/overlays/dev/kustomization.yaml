@@ -1,0 +1,81 @@
+# Dev: 1 replica each, small requests, plain-HTTP host for local clusters (kind / minikube / k3d).
+#   kubectl apply -k k8s/overlays/dev
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+
+images:
+  - { name: poultry-sand/web-frontend, newName: poultry-sand/web-frontend, newTag: dev }
+  - { name: poultry-sand/catalog-service, newName: poultry-sand/catalog-service, newTag: dev }
+  - { name: poultry-sand/cart-service, newName: poultry-sand/cart-service, newTag: dev }
+  - { name: poultry-sand/order-service, newName: poultry-sand/order-service, newTag: dev }
+  - { name: poultry-sand/notification-service, newName: poultry-sand/notification-service, newTag: dev }
+
+replicas:
+  - { name: web-frontend, count: 1 }
+  - { name: catalog-service, count: 1 }
+  - { name: cart-service, count: 1 }
+  - { name: order-service, count: 1 }
+  - { name: notification-service, count: 1 }
+
+patches:
+  # Smaller footprint for laptops.
+  - target: { kind: Deployment }
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/resources
+        value: { requests: { cpu: 25m, memory: 96Mi }, limits: { cpu: 500m, memory: 256Mi } }
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value: { name: WEB_CONCURRENCY, value: "1" }
+  - target: { kind: HorizontalPodAutoscaler }
+    patch: |-
+      - op: replace
+        path: /spec/minReplicas
+        value: 1
+      - op: replace
+        path: /spec/maxReplicas
+        value: 2
+  # With a single replica, minAvailable: 1 would block node drains.
+  - target: { kind: PodDisruptionBudget }
+    patch: |-
+      - op: replace
+        path: /spec/minAvailable
+        value: 0
+  - target: { kind: StatefulSet }
+    patch: |-
+      - op: replace
+        path: /spec/volumeClaimTemplates/0/spec/resources/requests/storage
+        value: 1Gi
+  - target: { kind: Ingress, name: poultry-sand }
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/host
+        value: poultry.dev.local
+      - op: replace
+        path: /spec/tls/0/hosts/0
+        value: poultry.dev.local
+      - op: replace
+        path: /spec/tls/0/secretName
+        value: poultry-sand-dev-tls
+      - op: replace
+        path: /metadata/annotations/nginx.ingress.kubernetes.io~1ssl-redirect
+        value: "false"
+      - op: replace
+        path: /metadata/annotations/nginx.ingress.kubernetes.io~1force-ssl-redirect
+        value: "false"
+  - target: { kind: ConfigMap, name: poultry-sand-config }
+    patch: |-
+      - op: replace
+        path: /data/DJANGO_ALLOWED_HOSTS
+        value: "poultry.dev.local,localhost,127.0.0.1,web-frontend,catalog-service,cart-service,order-service,notification-service,.svc.cluster.local"
+      - op: replace
+        path: /data/PUBLIC_BASE_URL
+        value: http://poultry.dev.local
+      - op: replace
+        path: /data/COOKIE_SECURE
+        value: "false"
+      - op: replace
+        path: /data/LOG_LEVEL
+        value: DEBUG
