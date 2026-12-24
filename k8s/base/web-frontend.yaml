@@ -1,0 +1,136 @@
+# web-frontend: Deployment + Service
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-frontend
+  labels:
+    app.kubernetes.io/name: web-frontend
+    app.kubernetes.io/component: frontend
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: web-frontend
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: web-frontend
+        app.kubernetes.io/component: frontend
+    spec:
+      serviceAccountName: web-frontend
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: { app.kubernetes.io/name: web-frontend }
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: { app.kubernetes.io/name: web-frontend }
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels: { app.kubernetes.io/name: web-frontend }
+      containers:
+        - name: web-frontend
+          image: poultry-sand/web-frontend:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - { name: http, containerPort: 8000, protocol: TCP }
+          env:
+            - name: SERVICE_NAME
+              value: web-frontend
+            - name: PORT
+              value: "8000"
+            - name: DJANGO_ALLOWED_HOSTS
+              valueFrom:
+                configMapKeyRef: { name: poultry-sand-config, key: DJANGO_ALLOWED_HOSTS }
+            - name: LOG_LEVEL
+              valueFrom:
+                configMapKeyRef: { name: poultry-sand-config, key: LOG_LEVEL }
+            - name: COOKIE_SECURE
+              valueFrom:
+                configMapKeyRef: { name: poultry-sand-config, key: COOKIE_SECURE }
+            - name: TIME_ZONE
+              valueFrom:
+                configMapKeyRef: { name: poultry-sand-config, key: TIME_ZONE }
+            - name: CATALOG_SERVICE_URL
+              valueFrom:
+                configMapKeyRef: { name: poultry-sand-config, key: CATALOG_SERVICE_URL }
+            - name: CART_SERVICE_URL
+              valueFrom:
+                configMapKeyRef: { name: poultry-sand-config, key: CART_SERVICE_URL }
+            - name: ORDER_SERVICE_URL
+              valueFrom:
+                configMapKeyRef: { name: poultry-sand-config, key: ORDER_SERVICE_URL }
+            - name: DJANGO_SECRET_KEY
+              valueFrom:
+                secretKeyRef: { name: poultry-sand-secrets, key: DJANGO_SECRET_KEY }
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            privileged: false
+            capabilities: { drop: ["ALL"] }
+            seccompProfile: { type: RuntimeDefault }
+          resources:
+            requests: { cpu: 100m, memory: 160Mi }
+            limits: { cpu: 500m, memory: 384Mi }
+          startupProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 20
+            timeoutSeconds: 3
+            failureThreshold: 3
+          lifecycle:
+            preStop:
+              # give the Service/Ingress endpoints time to drop this pod before SIGTERM
+              exec: { command: ["sleep", "5"] }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: tmp
+          emptyDir: { sizeLimit: 64Mi, medium: Memory }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-frontend
+  labels:
+    app.kubernetes.io/name: web-frontend
+    app.kubernetes.io/component: frontend
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: web-frontend
+  ports:
+    - { name: http, port: 8000, targetPort: http, protocol: TCP }

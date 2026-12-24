@@ -1,0 +1,57 @@
+# Prod: HA replicas, immutable pinned image tags, real host + cert-manager TLS.
+#   kubectl apply -k k8s/overlays/prod
+# Replace ghcr.io/ndileva1319 and poultry.example.com with your registry and domain.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+
+images:
+  - { name: poultry-sand/web-frontend, newName: ghcr.io/ndileva1319/poultry-sand-web-frontend, newTag: "1.0.0" }
+  - { name: poultry-sand/catalog-service, newName: ghcr.io/ndileva1319/poultry-sand-catalog-service, newTag: "1.0.0" }
+  - { name: poultry-sand/cart-service, newName: ghcr.io/ndileva1319/poultry-sand-cart-service, newTag: "1.0.0" }
+  - { name: poultry-sand/order-service, newName: ghcr.io/ndileva1319/poultry-sand-order-service, newTag: "1.0.0" }
+  - { name: poultry-sand/notification-service, newName: ghcr.io/ndileva1319/poultry-sand-notification-service, newTag: "1.0.0" }
+
+replicas:
+  - { name: web-frontend, count: 3 }
+  - { name: catalog-service, count: 3 }
+  - { name: cart-service, count: 3 }
+  - { name: order-service, count: 3 }
+  - { name: notification-service, count: 2 }
+
+patches:
+  - target: { kind: Deployment }
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: Always
+  - target: { kind: HorizontalPodAutoscaler }
+    patch: |-
+      - op: replace
+        path: /spec/maxReplicas
+        value: 10
+  - target: { kind: HorizontalPodAutoscaler, name: notification-service }
+    patch: |-
+      - op: replace
+        path: /spec/maxReplicas
+        value: 4
+  - target: { kind: StatefulSet }
+    patch: |-
+      - op: replace
+        path: /spec/volumeClaimTemplates/0/spec/resources/requests/storage
+        value: 10Gi
+  - target: { kind: Ingress, name: poultry-sand }
+    patch: |-
+      - op: add
+        path: /metadata/annotations/cert-manager.io~1cluster-issuer
+        value: letsencrypt-prod
+      - op: replace
+        path: /spec/rules/0/host
+        value: poultry.example.com
+      - op: replace
+        path: /spec/tls/0/hosts/0
+        value: poultry.example.com
+      - op: replace
+        path: /spec/tls/0/secretName
+        value: poultry-sand-tls

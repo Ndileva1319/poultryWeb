@@ -1,0 +1,52 @@
+# Single public origin: the browser's fetch('/api/...') calls are routed straight to the services.
+# Internal endpoints (/api/products/reserve|release, notifications) additionally require
+# X-Internal-Token, and notification-service is not routed at all.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: poultry-sand
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/proxy-body-size: 1m
+    nginx.ingress.kubernetes.io/proxy-connect-timeout: "5"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "30"
+    nginx.ingress.kubernetes.io/limit-rps: "20"
+    nginx.ingress.kubernetes.io/limit-burst-multiplier: "3"
+    nginx.ingress.kubernetes.io/limit-connections: "30"
+    nginx.ingress.kubernetes.io/enable-cors: "false"
+    nginx.ingress.kubernetes.io/hsts: "true"
+    nginx.ingress.kubernetes.io/hsts-max-age: "31536000"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: [poultry.example.com]
+      secretName: poultry-sand-tls
+  rules:
+    - host: poultry.example.com
+      http:
+        paths:
+          - path: /api/products
+            pathType: Prefix
+            backend:
+              service: { name: catalog-service, port: { number: 8001 } }
+          - path: /api/cart
+            pathType: Prefix
+            backend:
+              service: { name: cart-service, port: { number: 8002 } }
+          - path: /api/update-item
+            pathType: Prefix
+            backend:
+              service: { name: cart-service, port: { number: 8002 } }
+          - path: /api/process-order
+            pathType: Prefix
+            backend:
+              service: { name: order-service, port: { number: 8003 } }
+          - path: /api/orders
+            pathType: Prefix
+            backend:
+              service: { name: order-service, port: { number: 8003 } }
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: web-frontend, port: { number: 8000 } }

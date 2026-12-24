@@ -1,0 +1,148 @@
+# notification-service: Deployment + Service
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notification-service
+  labels:
+    app.kubernetes.io/name: notification-service
+    app.kubernetes.io/component: backend
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: notification-service
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: notification-service
+        app.kubernetes.io/component: backend
+    spec:
+      serviceAccountName: notification-service
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: { app.kubernetes.io/name: notification-service }
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: { app.kubernetes.io/name: notification-service }
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels: { app.kubernetes.io/name: notification-service }
+      containers:
+        - name: notification-service
+          image: poultry-sand/notification-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - { name: http, containerPort: 8004, protocol: TCP }
+          env:
+            - name: SERVICE_NAME
+              value: notification-service
+            - name: PORT
+              value: "8004"
+            - name: DJANGO_ALLOWED_HOSTS
+              valueFrom:
+                configMapKeyRef: { name: poultry-sand-config, key: DJANGO_ALLOWED_HOSTS }
+            - name: LOG_LEVEL
+              valueFrom:
+                configMapKeyRef: { name: poultry-sand-config, key: LOG_LEVEL }
+            - name: COOKIE_SECURE
+              valueFrom:
+                configMapKeyRef: { name: poultry-sand-config, key: COOKIE_SECURE }
+            - name: TIME_ZONE
+              valueFrom:
+                configMapKeyRef: { name: poultry-sand-config, key: TIME_ZONE }
+            - name: DEFAULT_FROM_EMAIL
+              valueFrom:
+                configMapKeyRef: { name: poultry-sand-config, key: DEFAULT_FROM_EMAIL }
+            - name: EMAIL_HOST
+              valueFrom:
+                configMapKeyRef: { name: poultry-sand-config, key: EMAIL_HOST }
+            - name: EMAIL_PORT
+              valueFrom:
+                configMapKeyRef: { name: poultry-sand-config, key: EMAIL_PORT }
+            - name: EMAIL_USE_TLS
+              valueFrom:
+                configMapKeyRef: { name: poultry-sand-config, key: EMAIL_USE_TLS }
+            - name: EMAIL_HOST_USER
+              valueFrom:
+                configMapKeyRef: { name: poultry-sand-config, key: EMAIL_HOST_USER }
+            - name: DJANGO_SECRET_KEY
+              valueFrom:
+                secretKeyRef: { name: poultry-sand-secrets, key: DJANGO_SECRET_KEY }
+            - name: INTERNAL_API_TOKEN
+              valueFrom:
+                secretKeyRef: { name: poultry-sand-secrets, key: INTERNAL_API_TOKEN }
+            - name: EMAIL_HOST_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: poultry-sand-secrets, key: EMAIL_HOST_PASSWORD, optional: true }
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            privileged: false
+            capabilities: { drop: ["ALL"] }
+            seccompProfile: { type: RuntimeDefault }
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { cpu: 300m, memory: 256Mi }
+          startupProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 20
+            timeoutSeconds: 3
+            failureThreshold: 3
+          lifecycle:
+            preStop:
+              # give the Service/Ingress endpoints time to drop this pod before SIGTERM
+              exec: { command: ["sleep", "5"] }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: tmp
+          emptyDir: { sizeLimit: 64Mi, medium: Memory }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notification-service
+  labels:
+    app.kubernetes.io/name: notification-service
+    app.kubernetes.io/component: backend
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: notification-service
+  ports:
+    - { name: http, port: 8004, targetPort: http, protocol: TCP }

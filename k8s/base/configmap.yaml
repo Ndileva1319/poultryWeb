@@ -1,0 +1,21 @@
+# Non-secret configuration shared by the services (secrets live in poultry-sand-secrets).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: poultry-sand-config
+data:
+  DJANGO_ALLOWED_HOSTS: "poultry.example.com,localhost,web-frontend,catalog-service,cart-service,order-service,notification-service,.svc.cluster.local"
+  LOG_LEVEL: INFO
+  TIME_ZONE: Africa/Johannesburg
+  COOKIE_SECURE: "true"
+  PUBLIC_BASE_URL: https://poultry.example.com
+  PRODUCT_IMAGE_BASE_URL: /static/images/
+  CATALOG_SERVICE_URL: http://catalog-service:8001
+  CART_SERVICE_URL: http://cart-service:8002
+  ORDER_SERVICE_URL: http://order-service:8003
+  NOTIFICATION_SERVICE_URL: http://notification-service:8004
+  DEFAULT_FROM_EMAIL: sandileva@protonmail.com
+  EMAIL_HOST: smtp.protonmail.ch
+  EMAIL_PORT: "587"
+  EMAIL_USE_TLS: "true"
+  EMAIL_HOST_USER: sandileva@protonmail.com
