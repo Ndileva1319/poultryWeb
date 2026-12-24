@@ -1,8 +1,29 @@
-# Dolly & Sabby Poultry: Microservices on Kubernetes
+# Dolly & Sabby Poultry: Microservice Architecture
 
-The Poultry_Sand Django monolith has been split into **five independently deployable
-microservices**. Each service owns its data. The stack runs locally (plain Python or Docker
-Compose) and on Kubernetes using Kustomize, with production best practices built in.
+## How the Site is Designed
+
+The e-commerce site for Dolly & Sabby Poultry (farm-fresh eggs, chicks, hens) is built as a **microservices architecture** to ensure scalability, independent deployment, fault isolation, and clear ownership of data/domains. The original Django monolith (`ecommercial/` + `store/`) has been decomposed into five services:
+
+- **web-frontend** (port 8000): Handles all UI/SSR (Django templates, static CSS/JS, WhiteNoise). No DB. Uses API clients to call backend services. Recently enhanced with interactive JavaScript for live product search, filters, smooth animations, cart toasts, and modern UX on the products page.
+- **catalog-service** (8001): Owns `Product` catalog and stock reservations (`catalog-db` — PostgreSQL). Provides product listings, stock checks, and reserve/release endpoints for the checkout saga.
+- **cart-service** (8002): Manages transient carts in Redis (30-day TTL, fallback to in-memory). Handles add/update/delete via `/api/update-item/` and `/api/cart/`. Integrated with `cart.js` for live badge and AJAX updates.
+- **order-service** (8003): Manages `Order`, `OrderItem`, `ShippingAddress` (`order-db` — PostgreSQL). Implements the distributed **checkout saga** (read cart → reserve stock → save order → clear cart → notify). Supports order tracking and status updates.
+- **notification-service** (8004): Sends order confirmation emails via Proton Mail SMTP. Called at the end of the saga.
+
+**Key Design Principles**:
+- **Saga Pattern**: Orchestrates checkout across services with compensation (release stock on failure) for eventual consistency.
+- **Databases**: PostgreSQL for persistent data (catalog + orders — aligns with preference for relational integrity, concurrency, and JSONB). Redis for carts.
+- **API Gateway / Ingress**: NGINX routes browser traffic; internal calls use tokens.
+- **Observability**: Healthz/readyz probes, structured JSON logs, request IDs.
+- **K8s Production**: HPA, PDB, NetworkPolicies (zero-trust), non-root pods, resource quotas, rolling updates.
+- **Frontend Polish**: Vanilla JS + CSS for dynamic product browsing, cart interactions (no heavy SPA). Templates in `storefront/templates/storefront/`.
+
+Local run: `./scripts/run-local.sh` or `docker compose up`. Full details below.
+
+(The monolith in root is legacy and no longer active.)
+
+## Architecture Diagram
+(The full detailed README continues below with Mermaid, tables, run instructions, K8s deployment, testing, etc.)
 
 Storefront features are unchanged: product catalogue with the 9 poultry products, stock and
 out-of-stock handling, cart with a live badge, checkout, an order confirmation email from

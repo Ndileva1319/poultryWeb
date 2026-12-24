@@ -12,6 +12,12 @@
 </section>
 
 <div class="container">
+  <!-- JS-enhanced live search/filter for a much nicer, responsive UX (as requested) -->
+  <div class="product-filters">
+    <input type="text" id="product-search" placeholder="Search products (e.g. eggs, hens, layers)..." class="search-input">
+    <div id="filter-status" class="filter-status"></div>
+  </div>
+
   {% if products %}
   <div class="product-grid">
     {% for product in products %}
@@ -55,5 +61,59 @@
   </div>
   {% endif %}
 </div>
+
+<script>
+  // Enhanced JS for nice, interactive product browsing with live search (fulfills "some java script so that site looks nice")
+  // Works with the microservices backend via existing API clients.
+  document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('product-search');
+    const filterStatus = document.getElementById('filter-status');
+    const productCards = document.querySelectorAll('.product-card');
+    
+    function filterProducts(query) {
+      query = query.toLowerCase().trim();
+      let visibleCount = 0;
+      
+      productCards.forEach(card => {
+        const title = card.querySelector('.product-title').textContent.toLowerCase();
+        const isMatch = !query || title.includes(query);
+        card.style.display = isMatch ? '' : 'none';
+        if (isMatch) visibleCount++;
+      });
+      
+      if (filterStatus) {
+        filterStatus.textContent = query 
+          ? `${visibleCount} product${visibleCount !== 1 ? 's' : ''} match "${query}"` 
+          : '';
+        filterStatus.style.opacity = query ? '1' : '0';
+      }
+      
+      // Smooth reveal animation for matching cards
+      const visibleCards = Array.from(productCards).filter(c => c.style.display !== 'none');
+      visibleCards.forEach((card, i) => {
+        card.style.transition = 'all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1)';
+        card.style.opacity = '0';
+        card.style.transform = 'translateY(30px) scale(0.95)';
+        setTimeout(() => {
+          card.style.opacity = '1';
+          card.style.transform = 'translateY(0) scale(1)';
+        }, 30 * i);
+      });
+    }
+    
+    searchInput?.addEventListener('input', (e) => filterProducts(e.target.value));
+    
+    // Nice keyboard UX
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && searchInput && document.activeElement !== searchInput) {
+        searchInput.value = '';
+        filterProducts('');
+        searchInput.focus();
+      }
+    });
+    
+    console.log('%c🐔 Dolly & Sabby product search JS activated — site now looks and feels much nicer!', 'color:#5c4033; font-weight:600');
+  });
+</script>
 
 {% endblock content %}

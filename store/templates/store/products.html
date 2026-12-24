@@ -12,6 +12,12 @@
 </section>
 
 <div class="container">
+  <!-- JS-enhanced search and filter for nicer UX -->
+  <div class="product-filters">
+    <input type="text" id="product-search" placeholder="Search products (e.g. eggs, hens)..." class="search-input">
+    <div id="filter-status" class="filter-status"></div>
+  </div>
+
   {% if products %}
   <div class="product-grid">
     {% for product in products %}
@@ -55,5 +61,79 @@
   </div>
   {% endif %}
 </div>
+
+<script>
+  // Enhanced JS for nice, interactive product browsing (live search/filter)
+  document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('product-search');
+    const filterStatus = document.getElementById('filter-status');
+    const productCards = document.querySelectorAll('.product-card');
+    
+    function filterProducts(query) {
+      query = query.toLowerCase().trim();
+      let visibleCount = 0;
+      
+      productCards.forEach(card => {
+        const title = card.querySelector('.product-title').textContent.toLowerCase();
+        const isMatch = !query || title.includes(query);
+        
+        if (isMatch) {
+          card.style.display = '';
+          visibleCount++;
+        } else {
+          card.style.display = 'none';
+        }
+      });
+      
+      if (filterStatus) {
+        if (query) {
+          filterStatus.textContent = `${visibleCount} product${visibleCount !== 1 ? 's' : ''} match "${query}"`;
+          filterStatus.style.opacity = '1';
+        } else {
+          filterStatus.textContent = '';
+          filterStatus.style.opacity = '0';
+        }
+      }
+      
+      // Add subtle animation to visible cards
+      if (visibleCount > 0) {
+        const visible = Array.from(productCards).filter(c => c.style.display !== 'none');
+        visible.forEach((card, index) => {
+          card.style.transition = 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)';
+          card.style.opacity = '0';
+          card.style.transform = 'translateY(20px)';
+          setTimeout(() => {
+            card.style.opacity = '1';
+            card.style.transform = 'translateY(0)';
+          }, 50 * index);
+        });
+      }
+    }
+    
+    if (searchInput) {
+      searchInput.addEventListener('input', () => {
+        filterProducts(searchInput.value);
+      });
+      
+      // Keyboard shortcut hint
+      searchInput.addEventListener('focus', () => {
+        if (!searchInput.placeholder.includes('Ctrl+K')) {
+          searchInput.placeholder = 'Search products... (type to filter instantly)';
+        }
+      });
+    }
+    
+    // Allow clearing with Escape
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape' && searchInput) {
+        searchInput.value = '';
+        filterProducts('');
+        searchInput.focus();
+      }
+    });
+    
+    console.log('🐔 Enhanced product search JS loaded — site now feels much nicer!');
+  });
+</script>
 
 {% endblock content %}
